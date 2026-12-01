@@ -139,6 +139,21 @@ def test_get_balances_without_account_id():
     assert len(result["balance"]) == 3
 
 
+def test_get_balances_with_account_type_filter():
+    """Test get_balances passes multiple account_type values as repeated query params."""
+    c = Client()
+    c.set_base_url("http://test/")
+
+    adapter = requests_mock.Adapter()
+    c.session.mount("http://", adapter)
+
+    adapter.register_uri("GET", "http://test/api/1/balance", json=MOCK_BALANCES_RESPONSE)
+
+    result = c.get_balances(account_type=["SPOT", "SPOT_MARGIN"])
+    assert result == MOCK_BALANCES_RESPONSE
+    assert adapter.last_request.qs["account_type"] == ["spot", "spot_margin"]
+
+
 def test_get_balances_with_valid_account_id():
     """Test get_balances with valid account_id parameter."""
     c = Client()
