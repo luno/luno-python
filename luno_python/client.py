@@ -442,6 +442,8 @@ class Client(BaseClient):
 
         Returns a list of users linked to this API key with additional permissions.
 
+        Permissions required: <code>MP_None</code>
+
         :param limit: Limit to this many users.
         :type limit: int
         :param offset: Page through records
@@ -451,7 +453,7 @@ class Client(BaseClient):
             'limit': limit,
             'offset': offset,
         }
-        return self.do('GET', '/api/1/users/linked', req=req, auth=False)
+        return self.do('GET', '/api/1/users/linked', req=req, auth=True)
 
     def list_beneficiaries(self, bank_recipient=None):
         """Makes a call to GET /api/1/beneficiaries.
