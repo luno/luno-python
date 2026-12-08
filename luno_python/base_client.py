@@ -88,6 +88,9 @@ class BaseClient:
             args["auth"] = (self.api_key_id, self.api_key_secret)
         url = self.make_url(path, params)
         res = self.session.request(method, url, **args)
+        if res.status_code == 204:
+            # No Content: the call succeeded and there is no body to parse.
+            return None
         try:
             e = res.json()
             if "error" in e and "error_code" in e:

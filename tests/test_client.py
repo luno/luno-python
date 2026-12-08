@@ -84,6 +84,19 @@ def test_client_do_basic():
     assert e.value.message == "message"
 
 
+def test_delete_beneficiary_no_content():
+    """Test a 204 No Content response is treated as success, not an error."""
+    c = Client()
+    c.set_base_url("mock://test/")
+
+    adapter = requests_mock.Adapter()
+    c.session.mount("mock", adapter)
+
+    adapter.register_uri("DELETE", "mock://test/api/1/beneficiaries/123", status_code=204)
+
+    assert c.delete_beneficiary(id=123) is None
+
+
 def test_get_balances_returns_full_response():
     """Test get_balances returns the full API response."""
     c = Client()
