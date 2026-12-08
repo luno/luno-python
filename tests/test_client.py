@@ -40,44 +40,6 @@ MOCK_BALANCES_RESPONSE = {
     ]
 }
 
-MOCK_BALANCES_RESPONSE_TWO_ACCOUNTS = {
-    "balance": [
-        {
-            "account_id": "12345678910",
-            "asset": "XBT",
-            "balance": "0.00",
-            "reserved": "0.00",
-            "unconfirmed": "0.00",
-        },
-        {
-            "account_id": "98765432100",
-            "asset": "ETH",
-            "balance": "1.50",
-            "reserved": "0.10",
-            "unconfirmed": "0.05",
-        },
-    ]
-}
-
-MOCK_BALANCES_RESPONSE_INTEGER_IDS = {
-    "balance": [
-        {
-            "account_id": 12345678910,
-            "asset": "XBT",
-            "balance": "0.00",
-            "reserved": "0.00",
-            "unconfirmed": "0.00",
-        },
-        {
-            "account_id": 98765432100,
-            "asset": "ETH",
-            "balance": "1.50",
-            "reserved": "0.10",
-            "unconfirmed": "0.05",
-        },
-    ]
-}
-
 MOCK_EMPTY_BALANCE_RESPONSE = {"balance": []}
 
 MOCK_MALFORMED_RESPONSE = {"some_other_key": "value"}
@@ -122,8 +84,8 @@ def test_client_do_basic():
     assert e.value.message == "message"
 
 
-def test_get_balances_without_account_id():
-    """Test get_balances without account_id parameter (backward compatibility)."""
+def test_get_balances_returns_full_response():
+    """Test get_balances returns the full API response."""
     c = Client()
     c.set_base_url("mock://test/")
 
@@ -132,7 +94,6 @@ def test_get_balances_without_account_id():
 
     adapter.register_uri("GET", "mock://test/api/1/balance", json=MOCK_BALANCES_RESPONSE)
 
-    # Test without account_id - should return full response
     result = c.get_balances()
     assert result == MOCK_BALANCES_RESPONSE
     assert "balance" in result
@@ -154,96 +115,19 @@ def test_get_balances_with_account_type_filter():
     assert adapter.last_request.qs["account_type"] == ["spot", "spot_margin"]
 
 
-def test_get_balances_with_valid_account_id():
-    """Test get_balances with valid account_id parameter."""
+def test_get_balances_with_assets_filter():
+    """Test get_balances passes multiple assets values as repeated query params."""
     c = Client()
-    c.set_base_url("mock://test/")
+    c.set_base_url("http://test/")
 
     adapter = requests_mock.Adapter()
-    c.session.mount("mock", adapter)
+    c.session.mount("http://", adapter)
 
-    adapter.register_uri("GET", "mock://test/api/1/balance", json=MOCK_BALANCES_RESPONSE)
+    adapter.register_uri("GET", "http://test/api/1/balance", json=MOCK_BALANCES_RESPONSE)
 
-    # Test with valid account_id - should return single account
-    result = c.get_balances(account_id="12345678910")
-    expected = {
-        "account_id": "12345678910",
-        "asset": "XBT",
-        "balance": "0.00",
-        "reserved": "0.00",
-        "unconfirmed": "0.00",
-    }
-    assert result == expected
-
-    # Test with another valid account_id
-    result = c.get_balances(account_id="98765432100")
-    expected = {
-        "account_id": "98765432100",
-        "asset": "ETH",
-        "balance": "1.50",
-        "reserved": "0.10",
-        "unconfirmed": "0.05",
-    }
-    assert result == expected
-
-
-def test_get_balances_with_invalid_account_id():
-    """Test get_balances with invalid account_id parameter."""
-    c = Client()
-    c.set_base_url("mock://test/")
-
-    adapter = requests_mock.Adapter()
-    c.session.mount("mock", adapter)
-
-    adapter.register_uri("GET", "mock://test/api/1/balance", json=MOCK_BALANCES_RESPONSE_TWO_ACCOUNTS)
-
-    # Test with invalid account_id - should return None
-    result = c.get_balances(account_id="99999999999")
-    assert result is None
-
-
-def test_get_balances_with_account_id_and_assets():
-    """Test get_balances with both account_id and assets parameters."""
-    c = Client()
-    c.set_base_url("mock://test/")
-
-    adapter = requests_mock.Adapter()
-    c.session.mount("mock", adapter)
-
-    adapter.register_uri("GET", "mock://test/api/1/balance", json=MOCK_BALANCES_RESPONSE_TWO_ACCOUNTS)
-
-    # Test with both parameters
-    result = c.get_balances(assets=["XBT"], account_id="12345678910")
-    expected = {
-        "account_id": "12345678910",
-        "asset": "XBT",
-        "balance": "0.00",
-        "reserved": "0.00",
-        "unconfirmed": "0.00",
-    }
-    assert result == expected
-
-
-def test_get_balances_with_account_id_type_conversion():
-    """Test get_balances with account_id type conversion (string vs int)."""
-    c = Client()
-    c.set_base_url("mock://test/")
-
-    adapter = requests_mock.Adapter()
-    c.session.mount("mock", adapter)
-
-    adapter.register_uri("GET", "mock://test/api/1/balance", json=MOCK_BALANCES_RESPONSE_INTEGER_IDS)
-
-    # Test with string account_id when API returns integer - should work due to type conversion
-    result = c.get_balances(account_id="12345678910")
-    expected = {
-        "account_id": 12345678910,
-        "asset": "XBT",
-        "balance": "0.00",
-        "reserved": "0.00",
-        "unconfirmed": "0.00",
-    }
-    assert result == expected
+    result = c.get_balances(assets=["XBT", "ETH"])
+    assert result == MOCK_BALANCES_RESPONSE
+    assert adapter.last_request.qs["assets"] == ["xbt", "eth"]
 
 
 def test_get_balances_with_empty_balance_response():
@@ -256,11 +140,6 @@ def test_get_balances_with_empty_balance_response():
 
     adapter.register_uri("GET", "mock://test/api/1/balance", json=MOCK_EMPTY_BALANCE_RESPONSE)
 
-    # Test with account_id on empty response
-    result = c.get_balances(account_id="12345678910")
-    assert result is None
-
-    # Test without account_id on empty response
     result = c.get_balances()
     assert result == MOCK_EMPTY_BALANCE_RESPONSE
 
@@ -275,11 +154,6 @@ def test_get_balances_with_malformed_response():
 
     adapter.register_uri("GET", "mock://test/api/1/balance", json=MOCK_MALFORMED_RESPONSE)
 
-    # Test with account_id on malformed response
-    result = c.get_balances(account_id="12345678910")
-    assert result is None
-
-    # Test without account_id on malformed response
     result = c.get_balances()
     assert result == MOCK_MALFORMED_RESPONSE
 
